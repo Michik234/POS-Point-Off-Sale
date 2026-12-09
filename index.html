@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KasirPro">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>KasirPro — Point of Sale</title>
 <style>
 :root{
@@ -793,6 +799,12 @@ html.m .qa{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sclast .bad{color:var(--bad)}
 </style>
 <style id="pageStyle">@page{margin:0}</style>
+<script>
+/* Daftarkan service worker agar aplikasi bisa dibuka offline (hanya di https atau localhost). */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
 </head>
 <body>
 <div class="app">
