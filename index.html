@@ -762,6 +762,7 @@ html.m.short .calc-hist{top:40px}
 .calc-h{touch-action:none}
 html.m:not(.short) .calc-grip{display:none}
 html.m.short .calc-keys{padding-bottom:18px}
+.sc-f{display:grid;gap:6px;min-width:0;align-content:start}.sc-row{display:flex;gap:6px;min-width:0;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.sc-row>.chip{flex:0 0 auto;padding:6px 10px;font-size:12px}.sc-row>.help{white-space:nowrap}
 </style>
 <style>
 .hb{display:grid;gap:16px;max-width:900px;width:100%;align-content:start}
@@ -14141,7 +14142,8 @@ function shareCopyText(id,given){
 
 /* ================= SATUAN BARANG ================= */
 const r3=n=>Math.round((+n||0)*1000)/1000;
-const nS=n=>r3(n).toLocaleString('id-ID',{maximumFractionDigits:3});
+const UNL=1e9,isUnl=n=>+n>=1e8;
+const nS=n=>isUnl(n)?'Unlimited':r3(n).toLocaleString('id-ID',{maximumFractionDigits:3});
 const numD=s=>{const el=typeof s==='string'?document.querySelector(s):s;if(!el)return 0;let v=String(el.value).trim().replace(/\./g,'').replace(',','.');return Math.max(0,r3(parseFloat(v)||0))};
 const UNIT_GROUPS={
   'Jumlah':['Pcs','Buah','Biji','Unit','Set','Pasang','Lusin','Kodi','Gross'],
@@ -14355,7 +14357,7 @@ function quickItemModal(){
 function qaCheck(){
   const l=similarProducts($('#qaName').value),w=$('#qaWarn');
   if(!l.length){w.innerHTML='';return}
-  const ex=l[0].sc===100,row=({p,sc})=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><div style="flex:1;min-width:150px"><b>${esc(p.name)}</b>${sc===100?' <span class="pill bad">sama persis</span>':''}<br><span style="color:var(--muted)">Stok ${p.stock} · ${fmt(p.price)} · ${esc(p.cat)}</span></div><button class="btn sm" type="button" onclick="qaUse(${p.id},false)">Pakai ini</button><button class="btn sm" type="button" onclick="qaUse(${p.id},true)">+ Stok &amp; pakai</button></div>`;
+  const ex=l[0].sc===100,row=({p,sc})=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><div style="flex:1;min-width:150px"><b>${esc(p.name)}</b>${sc===100?' <span class="pill bad">sama persis</span>':''}<br><span style="color:var(--muted)">Stok ${nS(p.stock)} · ${fmt(p.price)} · ${esc(p.cat)}</span></div><button class="btn sm" type="button" onclick="qaUse(${p.id},false)">Pakai ini</button><button class="btn sm" type="button" onclick="qaUse(${p.id},true)">+ Stok &amp; pakai</button></div>`;
   if(ex)w.innerHTML=`<div style="border:1px solid var(--bad);background:rgba(220,38,38,.08);border-radius:12px;padding:10px;display:grid;gap:8px"><div style="font-weight:700;font-size:13px">⚠️ Barang dengan nama yang sama SUDAH ADA di Manajemen Produk</div>${l.filter(x=>x.sc===100).map(row).join('')}<div style="font-size:12px;color:var(--muted)">Kalau ini barang yang sama, pilih "Pakai ini" atau "+ Stok &amp; pakai". Kalau ukuran/bentuk/motifnya beda, tambahkan keterangannya di nama (mis. "5 cm", "motif kayu") lalu simpan.</div></div>`;
   else w.innerHTML=`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px"><div style="font-weight:700;font-size:13px">ℹ️ Barang serupa (varian lain) yang sudah ada</div>${l.map(row).join('')}<div style="font-size:12px;color:var(--muted)">Nama Anda berbeda (ukuran/bentuk/motif), jadi tetap bisa disimpan sebagai produk baru.</div></div>`;
 }
@@ -14479,11 +14481,11 @@ function productModal(id){
       <div style="font-size:12px;color:var(--muted);font-weight:600">Pratinjau seperti tampilan Kasir (kartu bertanda biru = produk ini)</div>
       <div class="fp-mock" id="fpPrev"></div>
     </div>
-    <div class="grid2"><label ${L}>Nama Produk<input id="fn" value="${esc(p.name)}"></label><label ${L}>Emoji / Ikon<input id="fe" value="${esc(p.emoji)}" maxlength="4"></label></div>
-    <div class="grid2"><label ${L}>Kategori<input id="fc" list="cl" value="${esc(p.cat)}"><datalist id="cl">${[...new Set(DB.products.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label><label ${L}>Barcode / SKU<span style="display:flex;gap:6px"><input id="fb" value="${esc(p.bc)}" style="flex:1;min-width:0"><button class="btn" type="button" onclick="scanFill('fb')" title="Scan barcode / QR dengan kamera" style="flex-shrink:0;padding:0 12px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg></button></span></label></div>
+    <div class="grid2"><div class="sc-f"><label ${L}>Nama Produk<input id="fn" list="nl" value="${esc(p.name)}"><datalist id="nl"></datalist></label><div id="scName" class="sc-row"></div></div><label ${L}>Emoji / Ikon<input id="fe" value="${esc(p.emoji)}" maxlength="4"></label></div>
+    <div class="grid2"><div class="sc-f"><label ${L}>Kategori<input id="fc" list="cl" value="${esc(p.cat)}"><datalist id="cl">${[...new Set(DB.products.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label><div id="scCat" class="sc-row"></div></div><label ${L}>Barcode / SKU<span style="display:flex;gap:6px"><input id="fb" value="${esc(p.bc)}" style="flex:1;min-width:0"><button class="btn" type="button" onclick="scanFill('fb')" title="Scan barcode / QR dengan kamera" style="flex-shrink:0;padding:0 12px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10"/></svg></button></span></label></div>
     <div class="grid2"><label ${L}>Harga Modal (Rp)<input id="fk" class="money" inputmode="numeric" autocomplete="off" value="${fmtNum(p.cost)}"></label><label ${L}>Harga Jual (Rp)<input id="fp" class="money" inputmode="numeric" autocomplete="off" value="${fmtNum(p.price)}"></label></div>
-    <div class="grid2"><label ${L}>Satuan Jual (dasar)${unitField('fu',pUnit(p),'unitChg()')}</label><label ${L}>Stok (dalam satuan dasar)<input id="fs" inputmode="decimal" autocomplete="off" value="${p.stock===''?'':nS(p.stock)}" placeholder="mis. 12,5"></label></div>
-    <label ${L}>Stok minimum (peringatan)<input id="fmin" class="money" inputmode="numeric" autocomplete="off" value="${p.min>0?fmtNum(p.min):''}" placeholder="Bawaan: ${DB.settings.lowStock==null?5:DB.settings.lowStock}"></label>
+    <div class="grid2"><label ${L}>Satuan Jual (dasar)${unitField('fu',pUnit(p),'unitChg()')}</label><div class="sc-f"><label ${L}>Stok (dalam satuan dasar)<input id="fs" inputmode="decimal" autocomplete="off" value="${p.stock===''?'':nS(p.stock)}" placeholder="mis. 12,5"></label><div class="sc-row"><button type="button" class="chip" onclick="scSet('fs',UNL)">∞ Unlimited</button>${[10,50,100,500,1000,5000,10000].map(n=>`<button type="button" class="chip" onclick="scSet('fs',${n})">${nS(n)}</button>`).join('')}</div></div></div>
+    <div class="sc-f"><label ${L}>Stok minimum (peringatan)<input id="fmin" class="money" inputmode="numeric" autocomplete="off" value="${p.min>0?fmtNum(p.min):''}" placeholder="Bawaan: ${DB.settings.lowStock==null?5:DB.settings.lowStock}"></label><div class="sc-row">${[5,10,25,50,100,500,1000].map(n=>`<button type="button" class="chip" onclick="scSet('fmin',${n})">${nS(n)}</button>`).join('')}</div></div>
     <label ${L}>Deskripsi / Catatan Produk (opsional)<textarea id="fd" rows="4" maxlength="1500" placeholder="Mis. Semen Tonasa 1 sak = 50 kg. Cocok untuk plesteran & cor. Simpan di tempat kering.">${esc(p.desc||'')}</textarea></label>
     <div class="fpbox" style="gap:8px"><div style="font-weight:700;font-size:13px">📦 Satuan Alternatif (opsional)</div>
       <div class="help" style="margin:0">Jual dari stok yang sama dengan satuan lain. Contoh: dasar <b>Kg</b>, tambah <b>Karung</b> isi <b>50</b>. Stok berkurang otomatis.</div>
@@ -14491,9 +14493,42 @@ function productModal(id){
       <button type="button" class="btn sm" onclick="altAdd()">＋ Tambah Satuan</button></div>
   </div>
   <div class="mf"><button class="btn" onclick="closeM()">Batal</button><button class="btn primary" onclick="saveProduct(${id||0})">Simpan</button></div>`);
-  renderPhotoPrev();fpRender();altsRender();
+  renderPhotoPrev();fpRender();altsRender();scInit();
   const fe=$('#fe');if(fe)fe.addEventListener('input',()=>{if(!curImg)renderPhotoPrev()});
 }
+/* ---- pintasan kategori, nama, dan jumlah ---- */
+const BAHAN={
+  'Semen & Perekat':['Semen Tonasa 40 Kg','Semen Tonasa 50 Kg','Semen Tiga Roda 40 Kg','Semen Putih','Semen Instan / Mortar','Lem Keramik','Nat Keramik'],
+  'Pasir, Batu & Bata':['Pasir Pasang','Pasir Cor','Batu Kerikil / Split','Batu Kali','Bata Merah','Batako','Bata Ringan (Hebel)'],
+  'Besi & Kawat':['Besi Beton 6 mm','Besi Beton 8 mm','Besi Beton 10 mm','Besi Beton 12 mm','Kawat Bendrat','Wiremesh','Besi Hollow'],
+  'Paku & Baut':['Paku Kayu 5 cm','Paku Kayu 7 cm','Paku Beton','Paku Payung','Sekrup Gypsum','Sekrup Roofing','Baut & Mur','Fischer'],
+  'Kayu & Triplek':['Balok Kayu','Papan Kayu','Kayu Reng','Kayu Kaso','Triplek 3 mm','Triplek 9 mm','GRC Board'],
+  'Atap & Plafon':['Seng Gelombang','Spandek','Genteng','Asbes','Baja Ringan C75','Reng Baja Ringan','Gypsum','Plafon PVC','Talang Air'],
+  'Cat & Finishing':['Cat Tembok','Cat Kayu & Besi','Cat Genteng','Plamir','Dempul','Thinner','Kuas','Rol Cat','Amplas'],
+  'Pipa & Sanitasi':['Pipa PVC 1/2 inch','Pipa PVC 3/4 inch','Pipa PVC 3 inch','Pipa PVC 4 inch','Sambungan Pipa L','Sambungan Pipa T','Lem Pipa','Kran Air','Closet','Wastafel'],
+  'Keramik & Lantai':['Keramik 30x30','Keramik 40x40','Keramik 50x50','Granit 60x60','Keramik Dinding'],
+  'Listrik':['Kabel NYA','Kabel NYM','Saklar','Stop Kontak','Fitting Lampu','Lampu LED','MCB','Isolasi Listrik'],
+  'Alat Tukang':['Cangkul','Sekop','Palu','Gergaji','Sendok Semen','Meteran','Waterpass','Gerobak Sorong','Ember Cor'],
+  'Pintu, Kunci & Engsel':['Pintu Kayu','Pintu PVC','Kusen','Engsel','Grendel','Gembok','Kunci Pintu','Handle Pintu']
+};
+function scChips(box,list,cur,fn){
+  const el=$('#'+box);if(!el)return;el.innerHTML='';
+  list.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip'+(v===cur?' active':'');b.textContent=v;b.onclick=()=>fn(v);el.appendChild(b)});
+}
+function scNames(cat){
+  const used=DB.products.filter(p=>!cat||p.cat===cat).map(p=>p.name);
+  return [...new Set([...used,...(cat?BAHAN[cat]||[]:[])])];
+}
+function scRefresh(){
+  const cat=$('#fc').value.trim();
+  scChips('scCat',[...new Set([...DB.products.map(p=>p.cat),...Object.keys(BAHAN)])],cat,v=>{$('#fc').value=v;scRefresh()});
+  const names=scNames(cat);
+  scChips('scName',names,$('#fn').value,v=>{$('#fn').value=v;scRefresh()});
+  if(!names.length)$('#scName').innerHTML='<span class="help" style="margin:0">Belum ada nama di kategori ini.</span>';
+  $('#nl').innerHTML=[...new Set([...scNames(''),...Object.values(BAHAN).flat()])].map(v=>`<option value="${esc(v)}">`).join('');
+}
+function scInit(){scRefresh();$('#fc').addEventListener('input',scRefresh)}
+function scSet(id,n){const el=$('#'+id);el.value=id==='fs'?nS(n):fmtNum(n);el.dispatchEvent(new Event('input',{bubbles:true}))}
 let curImg='',curMode='blur',curFx=50,curFy=50,curZ=1,curPid=0,curOrig='',curR=0;
 const PF=()=>({img:curImg,imgMode:curMode,imgFx:curFx,imgFy:curFy,imgZ:curZ,imgR:curR});
 function renderPhotoPrev(){
@@ -14655,7 +14690,7 @@ function cropWhole(){
 function cropClose(fromPop){const ov=$('#cropOv');if(ov)ov.classList.remove('show');CR.ps.clear();if(fromPop!==true)uiPop('crop')}
 function clearPhoto(){curImg='';fpRender()}
 function saveProduct(id){
-  const o={name:$('#fn').value.trim(),emoji:$('#fe').value.trim()||'📦',cat:$('#fc').value.trim()||'Umum',bc:$('#fb').value.trim(),cost:num('#fk'),price:num('#fp'),stock:numD('#fs'),unit:unitVal('fu')||'Pcs',alts:altsClean(),min:num('#fmin')||0,desc:($('#fd').value||'').trim(),img:curImg||'',imgR:curImg?curR:0,imgMode:curMode,imgFx:curFx,imgFy:curFy,imgZ:curZ};
+  const o={name:$('#fn').value.trim(),emoji:$('#fe').value.trim()||'📦',cat:$('#fc').value.trim()||'Umum',bc:$('#fb').value.trim(),cost:num('#fk'),price:num('#fp'),stock:/^\s*(unl|∞)/i.test($('#fs').value)?UNL:numD('#fs'),unit:unitVal('fu')||'Pcs',alts:altsClean(),min:num('#fmin')||0,desc:($('#fd').value||'').trim(),img:curImg||'',imgR:curImg?curR:0,imgMode:curMode,imgFx:curFx,imgFy:curFy,imgZ:curZ};
   if(!o.name)return toast('Nama produk wajib diisi','err');
   if($('#fp').value.trim()==='')return toast('Harga jual wajib diisi','err');
   if(o.bc&&DB.products.some(p=>p.bc===o.bc&&p.id!==id))return toast('Barcode sudah dipakai','err');
@@ -15844,7 +15879,7 @@ function edAvail(p){
 function edPick(q){
   q=(q||'').toLowerCase();
   const l=DB.products.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.bc||'').includes(q)).slice(0,6);
-  $('#edPickList').innerHTML=l.map(p=>`<button class="pk" type="button" onclick="edAddProd(${p.id})"><span>${p.img?`<span class="pimg" style="width:28px;height:28px;display:inline-grid">${pimgHTML(p)}</span>`:esc(p.emoji||'📦')}</span><span style="flex:1;font-weight:600">${esc(p.name)}<br><small>stok tersedia ${edAvail(p)}</small></span><b>${fmt(p.price)}</b></button>`).join('')||'<div style="color:var(--muted);font-size:12px">Tidak ada produk yang cocok. Gunakan "Barang manual".</div>';
+  $('#edPickList').innerHTML=l.map(p=>`<button class="pk" type="button" onclick="edAddProd(${p.id})"><span>${p.img?`<span class="pimg" style="width:28px;height:28px;display:inline-grid">${pimgHTML(p)}</span>`:esc(p.emoji||'📦')}</span><span style="flex:1;font-weight:600">${esc(p.name)}<br><small>stok tersedia ${nS(edAvail(p))}</small></span><b>${fmt(p.price)}</b></button>`).join('')||'<div style="color:var(--muted);font-size:12px">Tidak ada produk yang cocok. Gunakan "Barang manual".</div>';
 }
 function edAddProd(id){
   const p=DB.products.find(x=>x.id===id);if(!p)return;
@@ -16704,7 +16739,7 @@ function lbSearch(q){
   el.innerHTML=l.map(p=>`<button class="pk" type="button" onclick="lbAdd(${p.id})"><span style="flex:1;font-weight:600">${esc(p.name)}<br><small>${p.bc?esc(p.bc):'tanpa barcode'}</small></span><b>${fmt(p.price)}</b></button>`).join('')||'<div style="color:var(--muted);font-size:12px">Tidak ada produk yang cocok.</div>';
 }
 function lbSetAll(n){LB.items.forEach(i=>i.n=n);lbItems()}
-function lbSetStock(){LB.items.forEach(i=>{const p=DB.products.find(x=>x.id===i.id);i.n=Math.max(1,Math.min(50,Math.floor(p?p.stock:1)))});lbItems()}
+function lbSetStock(){LB.items.forEach(i=>{const p=DB.products.find(x=>x.id===i.id);i.n=Math.max(1,Math.min(50,Math.floor(p&&!isUnl(p.stock)?p.stock:1)))});lbItems()}
 function lbDim(k,v){lblCfg()[k]=+v;save();lbSync(1)}
 /* sinkronkan slider dengan setelan (maks lebar mengikuti kertas & mode kolom) */
 function lbSync(keep){
