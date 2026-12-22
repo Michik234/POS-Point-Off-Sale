@@ -1,6 +1,6 @@
 /* KasirPro: simpan aplikasi di HP agar bisa dibuka tanpa internet.
    Ganti angka versi (v1 -> v2, dst.) setiap kali index.html diperbarui. */
-const CACHE = 'kasirpro-v3';
+const CACHE = 'kasirpro-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
