@@ -90,6 +90,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0
 .line .e{width:40px;height:40px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-size:22px;overflow:hidden}
 .line .n{font-weight:600;font-size:13px;line-height:1.25}
 .line .p{font-size:12px;color:var(--muted);margin-top:2px}
+.line .pedit{border:1px dashed var(--line);border-radius:6px;background:none;font:inherit;color:inherit;padding:3px 7px;min-height:28px;cursor:pointer}
+.line .pedit:hover,.line .pedit.on{border-color:var(--primary);color:var(--primary)}
+.line .pedit.on{font-weight:700}
+.line .pold{margin-left:6px}
 .line .t{font-weight:700;text-align:right}
 .qty{display:flex;align-items:center;gap:6px;margin-top:6px}
 .qty button{width:26px;height:26px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-weight:700;display:grid;place-items:center}
@@ -785,6 +789,7 @@ html.m .qa{grid-template-columns:repeat(3,minmax(0,1fr))}
 <style>
 .scv{position:relative;background:#000;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;max-height:52vh;width:100%}
 .scv video{width:100%;height:100%;object-fit:cover;display:block}
+.scv.front video{transform:scaleX(-1)}
 .scv .frm{position:absolute;inset:22% 10%;border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
 .scv .ln{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ef4444;animation:scln 1.6s ease-in-out infinite alternate}
 @keyframes scln{from{transform:translateY(-60px)}to{transform:translateY(60px)}}
@@ -13797,11 +13802,32 @@ function setQty(id,raw,fin){
 }
 function cartUnit(id,u){
   const c=cart.find(c=>c.id===id),p=DB.products.find(p=>p.id===id);if(!c||!p)return;
+  if(c.tp!=null){delete c.tp;toast('Satuan diganti, harga kembali normal','ok')}
   c.u=u;const un=cUnit(p,c),mx=cMax(p,c);
   if(!isDec(un.n))c.qty=Math.max(1,Math.round(c.qty));
   if(c.qty>mx){c.qty=mx;toast('Jumlah disesuaikan dengan stok: '+nS(mx)+' '+un.n,'err')}
   if(c.qty<=0){cart=cart.filter(x=>x.id!==id)}
   renderCart();renderGrid();
+}
+function priceModal(id){
+  const c=cart.find(c=>c.id===id),p=DB.products.find(p=>p.id===id);if(!c||!p)return;
+  const u=cUnit(p,c),asli=cUnitAsli(p,c).price;
+  openM(`<div class="mh"><h3>Ubah Harga Sementara</h3><button class="icon-btn" onclick="closeM()">✕</button></div>
+  <div class="mb"><div><b>${esc(p.name)}</b><div class="help">Harga normal: ${fmt(asli)} / ${esc(u.n)}</div></div>
+  <label style="display:grid;gap:6px;font-weight:600;font-size:12px;color:var(--muted)">Harga untuk transaksi ini (Rp / ${esc(u.n)})<input id="tpv" class="money" inputmode="numeric" autocomplete="off" value="${fmtNum(u.price)}" onkeydown="if(event.key==='Enter'){event.preventDefault();setTempPrice(${id})}"></label>
+  <div class="help">Hanya berlaku untuk pesanan ini. Setelah transaksi selesai, harga kembali normal.</div></div>
+  <div class="mf"><button class="btn" onclick="resetTempPrice(${id})">Harga Normal</button><button class="btn primary" onclick="setTempPrice(${id})">Terapkan</button></div>`);
+  if(!isM())setTimeout(()=>{const e=$('#tpv');if(e)e.select()},50);
+}
+function setTempPrice(id){
+  const c=cart.find(c=>c.id===id),p=DB.products.find(p=>p.id===id);if(!c||!p)return;
+  const v=num('#tpv');if(!(v>0))return toast('Harga harus lebih dari 0','err');
+  if(v===cUnitAsli(p,c).price)delete c.tp;else c.tp=v;
+  closeM();renderCart();
+}
+function resetTempPrice(id){
+  const c=cart.find(c=>c.id===id);if(c)delete c.tp;
+  closeM();renderCart();
 }
 function rmLine(id){cart=cart.filter(c=>c.id!==id);renderCart();renderGrid()}
 function clearCart(ask){
@@ -13820,7 +13846,7 @@ function renderCart(){
   if(!cart.length)el.innerHTML=`<div class="empty"><div class="big">🛒</div><b>Keranjang kosong</b><span>Pilih produk di sebelah kiri atau scan barcode</span></div>`;
   else el.innerHTML=cart.map(c=>{const p=DB.products.find(p=>p.id===c.id),u=cUnit(p,c);return `<div class="line">
     <div class="e">${pimgHTML(p)}</div>
-    <div><div class="n">${esc(p.name)}</div><div class="p">${fmt(u.price)} / ${esc(u.n)}${(p.alts&&p.alts.length)?`<select class="usel" onchange="cartUnit(${p.id},this.value)" aria-label="Satuan" style="margin-left:6px;width:auto;max-width:96px;min-width:0;padding:2px 22px 2px 8px;font-size:12px;height:28px;display:inline-block;vertical-align:middle"><option value="">${esc(pUnit(p))}</option>${p.alts.map(a=>`<option value="${esc(a.n)}" ${c.u===a.n?'selected':''}>${esc(a.n)}</option>`).join('')}</select>`:''}</div>
+    <div><div class="n">${esc(p.name)}</div><div class="p"><button type="button" class="pedit${c.tp!=null?' on':''}" onclick="priceModal(${p.id})" title="Ubah harga sementara">${fmt(u.price)} / ${esc(u.n)} ✎</button>${c.tp!=null?`<s class="pold">${fmt(cUnitAsli(p,c).price)}</s>`:''}${(p.alts&&p.alts.length)?`<select class="usel" onchange="cartUnit(${p.id},this.value)" aria-label="Satuan" style="margin-left:6px;width:auto;max-width:96px;min-width:0;padding:2px 22px 2px 8px;font-size:12px;height:28px;display:inline-block;vertical-align:middle"><option value="">${esc(pUnit(p))}</option>${p.alts.map(a=>`<option value="${esc(a.n)}" ${c.u===a.n?'selected':''}>${esc(a.n)}</option>`).join('')}</select>`:''}</div>
       <div class="qty"><button onclick="chQty(${p.id},-1)">−</button><input class="qin" id="qi${p.id}" inputmode="${isDec(u.n)?'decimal':'numeric'}" autocomplete="off" value="${String(c.qty).replace('.',',')}" onfocus="this.select()" oninput="setQty(${p.id},this.value,false)" onchange="setQty(${p.id},this.value,true)" onkeydown="if(event.key==='Enter')this.blur()" aria-label="Jumlah"><button onclick="chQty(${p.id},1)">＋</button></div></div>
     <div><div class="t" id="lt${p.id}">${fmt(lineTot(p,c))}</div><button class="rm" onclick="rmLine(${p.id})">Hapus</button></div></div>`}).join('');
   cartSum();
@@ -14158,7 +14184,12 @@ const QUICK_UNITS=['Pcs','Kg','Zak','Karung','Meter','Dus','Batang','Lembar','Li
 const DEC_UNITS=new Set(['kg','gram','ons','kwintal','ton','meter','cm','mm','inci','feet','km','m²','cm²','liter','ml','m³','kubik','meter lari','rit','truk','colt']);
 const isDec=u=>DEC_UNITS.has(String(u||'').trim().toLowerCase());
 const pUnit=p=>(p&&p.unit)||'Pcs';
+/* c.tp = harga sementara baris keranjang; hanya berlaku untuk transaksi ini, data produk tidak diubah */
 function cUnit(p,c){
+  const u=cUnitAsli(p,c);
+  return(c&&c.tp!=null)?{n:u.n,f:u.f,price:+c.tp}:u;
+}
+function cUnitAsli(p,c){
   if(c&&c.u&&p){const a=(p.alts||[]).find(x=>x.n===c.u);if(a)return{n:a.n,f:+a.f||1,price:+a.price||0}}
   return{n:pUnit(p),f:1,price:p?p.price:0};
 }
@@ -16826,9 +16857,16 @@ function scanHandle(code){
   return added;
 }
 let scMode=(()=>{try{return localStorage.getItem('scMode')==='once'?'once':'multi'}catch(e){return'multi'}})();
-function scSetMode(m){scMode=m;try{localStorage.setItem('scMode',m)}catch(e){}$$('.scmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));const e=$('#scMsg');if(e)e.textContent=m==='once'?'Arahkan barcode tepat ke tengah bingkai. Kamera mati otomatis setelah berhasil.':'Arahkan barcode tepat ke tengah bingkai.'}
+function scSetMode(m){scMode=m;try{localStorage.setItem('scMode',m)}catch(e){}$$('.scmode button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));const e=$('#scMsg');if(e)e.textContent=m==='once'?'Arahkan barcode tepat ke tengah bingkai. Kamera mati otomatis setelah berhasil.':'Arahkan barcode tepat ke tengah bingkai.'}
+let scFacing=(()=>{try{return localStorage.getItem('scFacing')==='user'?'user':'environment'}catch(e){return'environment'}})(),scSeq=0;
+function scSetCam(f){
+  if(f===scFacing)return;
+  scFacing=f;try{localStorage.setItem('scFacing',f)}catch(e){}
+  scanClose();scanOpen(scOpts,true);
+}
 let scTick=0,scStream=null,scCand='',scCandN=0,scRaf=0,scDet=null,scLast='',scLastT=0,scBusy=false;
 function scanClose(){
+  scSeq++;
   cancelAnimationFrame(scRaf);scRaf=0;
   if(scStream){scStream.getTracks().forEach(t=>t.stop());scStream=null}
 }
@@ -16845,18 +16883,21 @@ function scanFill(id){
     return true;
   }});
 }
-async function scanOpen(opts){
-  scOpts=opts||{};scanLog.length=0;const fill=!!scOpts.onCode;
+async function scanOpen(opts,keepLog){
+  scanClose();const seq=scSeq;scBusy=false;
+  scOpts=opts||{};if(!keepLog)scanLog.length=0;const fill=!!scOpts.onCode;
   scShow(`<div class="mh"><h3>${esc(scOpts.title||'Scan Barcode')}</h3><button class="icon-btn" onclick="scHide()">✕</button></div>
-  <div class="mb">${fill?'':`<div class="scmode"><button type="button" data-m="multi" onclick="scSetMode('multi')" class="${scMode==='multi'?'on':''}">Scan terus-menerus<small>Kamera tetap menyala</small></button><button type="button" data-m="once" onclick="scSetMode('once')" class="${scMode==='once'?'on':''}">Sekali scan<small>Mati setelah produk masuk</small></button></div>`}<div class="scv" id="scv"><video id="scVid" playsinline muted></video><div class="frm"></div><div class="ln"></div></div>
-  <div class="scmsg" id="scMsg">Membuka kamera…</div><div class="sclast" id="scLast"></div>
+  <div class="mb">${fill?'':`<div class="scmode"><button type="button" data-m="multi" onclick="scSetMode('multi')" class="${scMode==='multi'?'on':''}">Scan terus-menerus<small>Kamera tetap menyala</small></button><button type="button" data-m="once" onclick="scSetMode('once')" class="${scMode==='once'?'on':''}">Sekali scan<small>Mati setelah produk masuk</small></button></div>`}<div class="scmode" role="group" aria-label="Pilih kamera"><button type="button" onclick="scSetCam('environment')" class="${scFacing==='environment'?'on':''}" aria-pressed="${scFacing==='environment'}">📷 Kamera belakang</button><button type="button" onclick="scSetCam('user')" class="${scFacing==='user'?'on':''}" aria-pressed="${scFacing==='user'}">🤳 Kamera depan</button></div><div class="scv${scFacing==='user'?' front':''}" id="scv"><video id="scVid" playsinline muted></video><div class="frm"></div><div class="ln"></div></div>
+  <div class="scmsg" id="scMsg">Membuka kamera…</div><div class="sclast" id="scLast">${scanLogHTML()}</div>
   <div class="help">${fill?'QR code selalu terbaca; barcode batang butuh Chrome terbaru.':'QR code selalu terbaca; barcode batang butuh Chrome terbaru. Scanner USB / Bluetooth juga aktif: cukup scan, produk langsung masuk keranjang.'}</div></div>
   <div class="mf"><button class="btn" onclick="scHide()">Tutup</button>${fill?'':`<button class="btn primary" onclick="scHide();go('pos')">Buka Kasir</button>`}</div>`);
   const msg=t=>{const e=$('#scMsg');if(e)e.textContent=t};
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Kamera tidak tersedia di browser ini. Gunakan scanner USB / Bluetooth atau ketik kode di kolom cari.');$('#scv').style.display='none';return}
   try{
-    scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  }catch(e){msg('Kamera tidak bisa dibuka ('+(e.name==='NotAllowedError'?'izin ditolak':'pastikan halaman dibuka lewat HTTPS')+'). Scanner USB / Bluetooth tetap bisa dipakai.');$('#scv').style.display='none';return}
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:scFacing},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(seq!==scSeq){stream.getTracks().forEach(t=>t.stop());return}
+    scStream=stream;
+  }catch(e){if(seq!==scSeq)return;msg('Kamera tidak bisa dibuka ('+(e.name==='NotAllowedError'?'izin ditolak':'pastikan halaman dibuka lewat HTTPS')+'). Scanner USB / Bluetooth tetap bisa dipakai.');$('#scv').style.display='none';return}
   if(!$('#scOv')||!$('#scVid')){scanClose();return}
   const v=$('#scVid');v.srcObject=scStream;try{await v.play()}catch(e){}
   scDet=null;
